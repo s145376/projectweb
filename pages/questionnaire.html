@@ -29,6 +29,12 @@
               <li><a class="dropdown-item" href="funpage.html">Fun Page</a></li>
               <li><a class="dropdown-item" href="aboutus.html">About Us</a></li>
               <li><a class="dropdown-item" href="contact.html">Contact Us</a></li>
+              <li><hr class="dropdown-divider" /></li>
+              <li><h6 class="dropdown-header">Database (PHP)</h6></li>
+              <li><a class="dropdown-item" href="../php/search_tasks.php">Search tasks</a></li>
+              <li><a class="dropdown-item" href="../php/manage_tasks.php">Manage tasks</a></li>
+              <li><a class="dropdown-item" href="../php/courses.php">Courses (PHP class)</a></li>
+              <li><a class="dropdown-item" href="../php/db_tables.php">All database tables</a></li>
             </ul>
           </li>
         </ul>
@@ -57,7 +63,7 @@
         <div class="card shadow-sm"><div class="card-body">
           <h2 class="h4">Feedback questionnaire</h2>
           <p class="text-muted">All fields marked by a message are checked by JavaScript before the form is accepted.</p>
-          <form id="feedbackForm" action="#" method="get" novalidate="novalidate">
+          <form id="feedbackForm" action="../php/feedback.php" method="post" novalidate="novalidate">
   <div class="row g-3">
     <div class="col-12"><h3 class="h6 text-primary border-bottom pb-1 mb-0">About you</h3></div>
 
@@ -108,10 +114,10 @@
     </div>
     <div class="col-12">
       <div class="form-label">Which parts of STM do you use? (choose at least one)</div>
-      <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="fb_features" id="fb_f1" value="dashboard" /><label class="form-check-label" for="fb_f1">Dashboard</label></div>
-      <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="fb_features" id="fb_f2" value="calendar" /><label class="form-check-label" for="fb_f2">Calendar</label></div>
-      <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="fb_features" id="fb_f3" value="courses" /><label class="form-check-label" for="fb_f3">Courses</label></div>
-      <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="fb_features" id="fb_f4" value="goals" /><label class="form-check-label" for="fb_f4">Goals</label></div>
+      <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="fb_features[]" id="fb_f1" value="dashboard" /><label class="form-check-label" for="fb_f1">Dashboard</label></div>
+      <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="fb_features[]" id="fb_f2" value="calendar" /><label class="form-check-label" for="fb_f2">Calendar</label></div>
+      <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="fb_features[]" id="fb_f3" value="courses" /><label class="form-check-label" for="fb_f3">Courses</label></div>
+      <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="fb_features[]" id="fb_f4" value="goals" /><label class="form-check-label" for="fb_f4">Goals</label></div>
       <div class="text-danger small d-none" id="fb_features_msg"></div>
     </div>
     <div class="col-md-6">
@@ -120,7 +126,7 @@
     </div>
     <div class="col-md-6 d-flex align-items-end">
       <div class="form-check form-switch">
-        <input class="form-check-input" type="checkbox" role="switch" id="fb_recommend" name="fb_recommend" />
+        <input class="form-check-input" type="checkbox" role="switch" id="fb_recommend" name="fb_recommend" value="yes" />
         <label class="form-check-label" for="fb_recommend">I would recommend STM to a friend</label>
       </div>
     </div>
