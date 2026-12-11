@@ -29,6 +29,12 @@
               <li><a class="dropdown-item" href="funpage.html">Fun Page</a></li>
               <li><a class="dropdown-item" href="aboutus.html">About Us</a></li>
               <li><a class="dropdown-item" href="contact.html">Contact Us</a></li>
+              <li><hr class="dropdown-divider" /></li>
+              <li><h6 class="dropdown-header">Database (PHP)</h6></li>
+              <li><a class="dropdown-item" href="../php/search_tasks.php">Search tasks</a></li>
+              <li><a class="dropdown-item" href="../php/manage_tasks.php">Manage tasks</a></li>
+              <li><a class="dropdown-item" href="../php/courses.php">Courses (PHP class)</a></li>
+              <li><a class="dropdown-item" href="../php/db_tables.php">All database tables</a></li>
             </ul>
           </li>
         </ul>
@@ -78,24 +84,24 @@
         <div class="card shadow-sm"><div class="card-body">
           <h2 class="h4">Edit profile</h2>
           <p class="text-muted">Only a display name is needed – STM never asks for your full legal name.</p>
-          <form id="profileForm" class="needs-validation" action="https://httpbin.org/get" method="get" target="_blank" novalidate="novalidate">
+          <form id="profileForm" action="../php/profile.php" method="post" enctype="multipart/form-data" novalidate="novalidate">
   <input type="hidden" name="form_name" value="profileForm" />
   <div class="row g-3">
 <div class="col-12"><h3 class="h6 text-primary border-bottom pb-1 mt-2 mb-0">Personal details</h3></div>
 <div class="col-md-6">
   <label for="display_name" class="form-label">Display name</label>
-  <input type="text" class="form-control" id="display_name" name="display_name" required="required" maxlength="100" value="Hamed" />
-  <div class="invalid-feedback">Please enter a display name.</div>
+  <input type="text" class="form-control" id="display_name" name="display_name" maxlength="100" value="Hamed" />
+  <div class="invalid-feedback" id="display_name_msg"></div>
 </div>
 <div class="col-md-6">
   <label for="profile_email" class="form-label">E-mail</label>
-  <input type="email" class="form-control" id="profile_email" name="profile_email" required="required" value="s145376@student.squ.edu.om" />
-  <div class="invalid-feedback">Please enter a valid e-mail address.</div>
+  <input type="text" class="form-control" id="profile_email" name="profile_email" value="s145376@student.squ.edu.om" />
+  <div class="invalid-feedback" id="profile_email_msg"></div>
 </div>
 <div class="col-md-6">
   <label for="profile_phone" class="form-label">Mobile (for SMS alerts)</label>
-  <input type="tel" class="form-control" id="profile_phone" name="profile_phone" placeholder="+968 9X XX XX XX" pattern="\+?[0-9 ]{8,15}" />
-  <div class="invalid-feedback">Use 8–15 digits, for example +968 9123 4567.</div>
+  <input type="tel" class="form-control" id="profile_phone" name="profile_phone" placeholder="+968 9123 4567" />
+  <div class="invalid-feedback" id="profile_phone_msg"></div>
 </div>
 <div class="col-md-6">
   <label for="profile_major" class="form-label">Major</label>
@@ -104,13 +110,15 @@
 </div>
 <div class="col-12">
   <label for="profile_photo" class="form-label">Profile picture</label>
-  <input type="file" class="form-control" id="profile_photo" name="profile_photo" />
-  <div class="invalid-feedback">Please fill in this field.</div>
+  <input type="file" class="form-control" id="profile_photo" name="profile_photo" accept="image/*" />
+  <div class="form-text">Optional. A JPG, PNG, GIF or SVG picture.</div>
+  <div class="invalid-feedback" id="profile_photo_msg"></div>
 </div>
 <div class="col-12">
   <label for="profile_bio" class="form-label">Short bio</label>
   <textarea class="form-control" id="profile_bio" name="profile_bio" rows="2" placeholder="e.g. Third-year CS student who loves game development"></textarea>
-  <div class="invalid-feedback">Please write something.</div>
+  <div class="form-text">Optional, at most 200 characters.</div>
+  <div class="invalid-feedback" id="profile_bio_msg"></div>
 </div>
 <div class="col-12"><h3 class="h6 text-primary border-bottom pb-1 mt-2 mb-0">Notifications</h3></div>
 <div class="col-12">
@@ -131,36 +139,38 @@
     <input class="form-check-input" type="radio" name="reminder_lead" id="reminder_lead_1w" value="1w" />
     <label class="form-check-label" for="reminder_lead_1w">1 week</label>
   </div>
+  <div class="text-danger small d-none" id="reminder_lead_msg"></div>
 </div>
 <div class="col-md-6">
   <label for="notify_channels" class="form-label">Channels (hold Ctrl to pick several)</label>
-  <select class="form-select" id="notify_channels" name="notify_channels" multiple="multiple" size="4"><option value="browser">Browser notification</option><option value="email">E-mail</option><option value="sms">SMS</option><option value="digest">Daily digest</option></select>
-  <div class="invalid-feedback">Please choose an option.</div>
+  <select class="form-select" id="notify_channels" name="notify_channels[]" multiple="multiple" size="4"><option value="browser" selected="selected">Browser notification</option><option value="email">E-mail</option><option value="sms">SMS</option><option value="digest">Daily digest</option></select>
+  <div class="invalid-feedback" id="notify_channels_msg"></div>
 </div>
 <div class="col-md-6">
   <div class="form-label">Notify me about</div>
   <div class="form-check form-check-inline">
-    <input class="form-check-input" type="checkbox" name="notify_about" id="notify_about_deadlines" value="deadlines" />
+    <input class="form-check-input" type="checkbox" name="notify_about[]" id="notify_about_deadlines" value="deadlines" checked="checked" />
     <label class="form-check-label" for="notify_about_deadlines">Deadlines</label>
   </div>
   <div class="form-check form-check-inline">
-    <input class="form-check-input" type="checkbox" name="notify_about" id="notify_about_exams" value="exams" />
+    <input class="form-check-input" type="checkbox" name="notify_about[]" id="notify_about_exams" value="exams" />
     <label class="form-check-label" for="notify_about_exams">Exams</label>
   </div>
   <div class="form-check form-check-inline">
-    <input class="form-check-input" type="checkbox" name="notify_about" id="notify_about_goals" value="goals" />
+    <input class="form-check-input" type="checkbox" name="notify_about[]" id="notify_about_goals" value="goals" />
     <label class="form-check-label" for="notify_about_goals">Goal check-ins</label>
   </div>
+  <div class="text-danger small d-none" id="notify_about_msg"></div>
 </div>
 <div class="col-md-6">
   <label for="quiet_from" class="form-label">Quiet hours from</label>
   <input type="time" class="form-control" id="quiet_from" name="quiet_from" value="23:00" />
-  <div class="invalid-feedback">Please fill in this field.</div>
+  <div class="invalid-feedback" id="quiet_from_msg"></div>
 </div>
 <div class="col-md-6">
   <label for="quiet_to" class="form-label">Quiet hours until</label>
   <input type="time" class="form-control" id="quiet_to" name="quiet_to" value="06:30" />
-  <div class="invalid-feedback">Please fill in this field.</div>
+  <div class="invalid-feedback" id="quiet_to_msg"></div>
 </div>
 <div class="col-12"><h3 class="h6 text-primary border-bottom pb-1 mt-2 mb-0">Appearance &amp; security</h3></div>
 <div class="col-md-4">
@@ -176,14 +186,21 @@
 <div class="col-md-4">
   <label for="current_password" class="form-label">Current password</label>
   <input type="password" class="form-control" id="current_password" name="current_password" />
-  <div class="invalid-feedback">Please fill in this field.</div>
+  <div class="form-text">Needed to save any change.</div>
+  <div class="invalid-feedback" id="current_password_msg"></div>
 </div>
 <div class="col-md-6">
   <label for="new_password" class="form-label">New password</label>
-  <input type="password" class="form-control" id="new_password" name="new_password" minlength="8" placeholder="At least 8 characters" />
-  <div class="invalid-feedback">The new password must have at least 8 characters.</div>
+  <input type="password" class="form-control" id="new_password" name="new_password" placeholder="Leave empty to keep the old one" />
+  <div class="invalid-feedback" id="new_password_msg"></div>
+</div>
+<div class="col-md-6">
+  <label for="new_password2" class="form-label">Repeat new password</label>
+  <input type="password" class="form-control" id="new_password2" name="new_password_confirm" />
+  <div class="invalid-feedback" id="new_password2_msg"></div>
 </div>
   </div>
+  <div id="profileSummary" class="alert alert-danger d-none mt-3" role="alert"></div>
   <div class="mt-4 d-flex flex-wrap gap-2">
     <button type="submit" class="btn btn-primary">Save changes</button>
     <button type="reset" class="btn btn-outline-secondary">Undo changes</button>
@@ -226,5 +243,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
   <script src="../js/validation.js"></script>
+  <script src="../js/formcheck.js"></script>
 </body>
 </html>
