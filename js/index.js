@@ -8,6 +8,12 @@
    4. Lets the user SEARCH / FILTER the tasks (text, status, workspace, timeframe).
    5. Lets the user ADD, EDIT and DELETE a task and CHANGE ITS STATUS from the table.
    6. Moves the welcome banner at the bottom of the page.
+   7. (Improvements) Live stat cards – updateStats().
+   8. (Improvements) Keeps the tasks after a reload with localStorage.
+   9. (Improvements) Short confirmations are Bootstrap toasts (toast.js).
+  10. (Part 4) The add form and the search form can also be sent to PHP
+      pages that work with the MySQL database (php/add_task.php and
+      php/search_tasks.php).
    ===================================================================== */
 
 
@@ -34,22 +40,27 @@ function Task(title, course, workspace, date, time, priority, status) {
 /* ---------------------------------------------------------------------
    2. ARRAY OF OBJECTS
    The array starts with the real tasks of the old XHTML table.
+   makeSampleTasks() builds a NEW copy of these sample tasks. It is used
+   on the first visit and by the "Reset sample data" button.
    --------------------------------------------------------------------- */
-var tasks = [
-  new Task('Term project Part II – static website', 'Web Computing', 'Academic', '2026-10-26', '23:59', 'High', 'Not completed'),
-  new Task('Quiz 3 – search algorithms', 'Intelligent Systems', 'Academic', '2026-10-21', '10:00', 'High', 'Not completed'),
-  new Task('ER diagram – rental system', 'Database Systems', 'Academic', '2026-10-28', '17:00', 'Medium', 'Not completed'),
-  new Task('Problem set 6', 'Calculus II', 'Academic', '2026-10-19', '08:00', 'Medium', 'Not completed'),
-  new Task('Project Part I – game README', 'Intelligent Systems', 'Academic', '2026-10-15', '23:59', 'Low', 'Completed'),
-  new Task('Lab 4 – SQL joins', 'Database Systems', 'Academic', '2026-10-30', '14:00', 'Medium', 'Not completed'),
-  new Task('Midterm revision – integrals', 'Calculus II', 'Academic', '2026-10-27', '09:00', 'High', 'Not completed'),
-  new Task('Read chapter 7 – knowledge representation', 'Intelligent Systems', 'Academic', '2026-11-01', '20:00', 'Low', 'Not completed'),
-  new Task('Read Quran – 1 juz', 'Religious', 'General', '2026-10-21', '21:00', 'Medium', 'Not completed'),
-  new Task('Gym session', 'Wellness', 'General', '2026-10-20', '18:00', 'Low', 'Completed'),
-  new Task('Computer club meeting', 'Club activity', 'General', '2026-10-18', '13:00', 'Low', 'Completed'),
-  new Task('Call family', 'Personal', 'General', '2026-10-22', '19:00', 'Low', 'Not completed'),
-  new Task('Pay mobile bill', 'Personal', 'General', '2026-10-20', '12:00', 'Medium', 'Completed')
-];
+function makeSampleTasks() {
+  nextTaskId = 1;    // the samples always get the ids 1, 2, 3 ...
+  return [
+    new Task('Term project Part II – static website', 'Web Computing', 'Academic', '2026-10-26', '23:59', 'High', 'Not completed'),
+    new Task('Quiz 3 – search algorithms', 'Intelligent Systems', 'Academic', '2026-10-21', '10:00', 'High', 'Not completed'),
+    new Task('ER diagram – rental system', 'Database Systems', 'Academic', '2026-10-28', '17:00', 'Medium', 'Not completed'),
+    new Task('Problem set 6', 'Calculus II', 'Academic', '2026-10-19', '08:00', 'Medium', 'Not completed'),
+    new Task('Project Part I – game README', 'Intelligent Systems', 'Academic', '2026-10-15', '23:59', 'Low', 'Completed'),
+    new Task('Lab 4 – SQL joins', 'Database Systems', 'Academic', '2026-10-30', '14:00', 'Medium', 'Not completed'),
+    new Task('Midterm revision – integrals', 'Calculus II', 'Academic', '2026-10-27', '09:00', 'High', 'Not completed'),
+    new Task('Read chapter 7 – knowledge representation', 'Intelligent Systems', 'Academic', '2026-11-01', '20:00', 'Low', 'Not completed'),
+    new Task('Read Quran – 1 juz', 'Religious', 'General', '2026-10-21', '21:00', 'Medium', 'Not completed'),
+    new Task('Gym session', 'Wellness', 'General', '2026-10-20', '18:00', 'Low', 'Completed'),
+    new Task('Computer club meeting', 'Club activity', 'General', '2026-10-18', '13:00', 'Low', 'Completed'),
+    new Task('Call family', 'Personal', 'General', '2026-10-22', '19:00', 'Low', 'Not completed'),
+    new Task('Pay mobile bill', 'Personal', 'General', '2026-10-20', '12:00', 'Medium', 'Completed')
+  ];
+}
 
 // "Today" for the demo. It is the same day that the calendar page highlights.
 var TODAY = new Date(2026, 9, 21);   // month 9 = October (months start from 0)
@@ -94,11 +105,90 @@ function priorityColor(priority) {
   return 'success';   // Low
 }
 
-// Show a green message above the table
-function showMessage(text) {
-  var message = document.getElementById('taskMessage');
-  message.textContent = text;
-  message.classList.remove('d-none');
+
+/* ---------------------------------------------------------------------
+   8. KEEP THE DATA AFTER A RELOAD (localStorage)
+   localStorage can only keep text, so the array is changed to JSON text
+   with JSON.stringify() and read back with JSON.parse().
+   Every storage call is inside try / catch, because some browsers
+   (private mode) block the storage. Then the page still works, it just
+   forgets the changes.
+   --------------------------------------------------------------------- */
+var STORAGE_KEY = 'stm_tasks';
+
+// Save the whole array (called after every add, edit, delete and status change)
+function saveTasks() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  } catch (error) {
+    // storage is blocked: nothing to do
+  }
+}
+
+// Read the saved array. Return the sample tasks if nothing is saved
+// (first visit) or if the saved text cannot be read.
+function loadTasks() {
+  try {
+    var text = localStorage.getItem(STORAGE_KEY);
+    if (text === null) {
+      return makeSampleTasks();                 // first visit
+    }
+    var plain = JSON.parse(text);               // plain objects without a type
+    var list = [];
+    var highestId = 0;
+    for (var i = 0; i < plain.length; i++) {
+      var p = plain[i];
+      // rebuild a real Task object, so it has the Task type again
+      var task = new Task(p.title, p.course, p.workspace, p.date, p.time, p.priority, p.status);
+      task.id = p.id;                           // keep the saved id
+      if (p.id > highestId) {
+        highestId = p.id;
+      }
+      list.push(task);
+    }
+    nextTaskId = highestId + 1;                 // a new task never reuses an id
+    return list;
+  } catch (error) {
+    return makeSampleTasks();                   // damaged text or blocked storage
+  }
+}
+
+// The array used by the whole page
+var tasks = loadTasks();
+
+
+/* ---------------------------------------------------------------------
+   7. LIVE STAT CARDS
+   The four numbers above "Focus today" are counted from the array, so
+   they always agree with the table. The demo "today" (TODAY) is used.
+     Due today  = not completed and due today
+     Next 7 days= not completed and due after today, up to 7 days ahead
+     Completed  = status "Completed"
+     Overdue    = not completed and due before today
+   --------------------------------------------------------------------- */
+function updateStats() {
+  var today = 0, week = 0, done = 0, overdue = 0;
+  var weekEnd = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + 7);
+
+  for (var i = 0; i < tasks.length; i++) {
+    var task = tasks[i];
+    var due = isoToDate(task.date);
+
+    if (task.status === 'Completed') {
+      done++;
+    } else if (due.getTime() === TODAY.getTime()) {
+      today++;
+    } else if (due > TODAY && due <= weekEnd) {
+      week++;
+    } else if (due < TODAY) {
+      overdue++;
+    }
+  }
+
+  document.getElementById('statToday').textContent = today;
+  document.getElementById('statWeek').textContent = week;
+  document.getElementById('statDone').textContent = done;
+  document.getElementById('statOverdue').textContent = overdue;
 }
 
 
@@ -243,15 +333,14 @@ function applyFilters() {
     timeframe
   );
   displayTasks(found);
+  updateStats();    // the stat cards are updated after every change
 }
 
 var searchForm = document.getElementById('searchForm');
-searchForm.addEventListener('submit', function (event) {
-  event.preventDefault();
-  applyFilters();
-});
-
-// The table also updates at once when a select box or a radio button changes
+// Part 4: the form itself is sent to php/search_tasks.php (database search).
+// Inside the page the table updates at once while the user types,
+// or when a select box or a radio button changes.
+document.getElementById('search_text').addEventListener('input', applyFilters);
 document.getElementById('search_status').addEventListener('change', applyFilters);
 document.getElementById('search_workspace').addEventListener('change', applyFilters);
 var timeframeRadios = document.querySelectorAll('input[name="search_timeframe"]');
@@ -263,6 +352,20 @@ for (var r = 0; r < timeframeRadios.length; r++) {
 document.getElementById('showAllButton').addEventListener('click', function () {
   searchForm.reset();          // text box empty, selects on "All", radio on "All"
   applyFilters();
+});
+
+// "Reset sample data" button: forget the saved tasks and show the samples again
+document.getElementById('resetDataButton').addEventListener('click', function () {
+  if (confirm('Remove your saved changes and show the original sample tasks?')) {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (error) {
+      // storage is blocked: nothing to remove
+    }
+    tasks = makeSampleTasks();
+    applyFilters();
+    showToast('The sample tasks are back.', 'secondary');
+  }
 });
 
 
@@ -297,14 +400,17 @@ document.getElementById('taskBody').addEventListener('click', function (event) {
   if (action === 'status') {
     // change the status: Completed <-> Not completed
     task.status = (task.status === 'Completed') ? 'Not completed' : 'Completed';
+    saveTasks();
     applyFilters();
+    showToast('"' + task.title + '" is now ' + task.status.toLowerCase() + '.', 'primary');
 
   } else if (action === 'delete') {
     // ask first, then remove the task from the array
     if (confirm('Delete the task "' + task.title + '"?')) {
       tasks.splice(index, 1);                        // remove 1 element at this position
+      saveTasks();
       applyFilters();
-      showMessage('The task "' + task.title + '" was deleted.');
+      showToast('The task "' + task.title + '" was deleted.', 'danger');
     }
 
   } else if (action === 'edit') {
@@ -321,6 +427,7 @@ document.getElementById('taskBody').addEventListener('click', function (event) {
    --------------------------------------------------------------------- */
 var addForm = document.getElementById('addTaskForm');
 var modalElement = document.getElementById('addTaskModal');
+var dbButton = document.getElementById('saveDbButton');
 
 // Fill the form with the values of a task and open the modal
 function openEditForm(task) {
@@ -333,6 +440,7 @@ function openEditForm(task) {
 
   document.getElementById('addTaskTitle').textContent = 'Edit task';
   document.getElementById('saveTaskButton').textContent = 'Save changes';
+  dbButton.classList.add('d-none');     // editing is only for the table on this page
   bootstrap.Modal.getOrCreateInstance(modalElement).show();
 }
 
@@ -343,11 +451,25 @@ modalElement.addEventListener('hidden.bs.modal', function () {
   addForm.classList.remove('was-validated');
   document.getElementById('addTaskTitle').textContent = 'Quick add a task';
   document.getElementById('saveTaskButton').textContent = 'Save task';
+  dbButton.classList.remove('d-none');
 });
 
+// Part 4: the "Save to database" button SUBMITS the form to php/add_task.php.
+// validation.js stops it if a field is wrong. While a task is being EDITED
+// the form is not sent: pressing Enter saves the change on this page.
 addForm.addEventListener('submit', function (event) {
-  event.preventDefault();            // do not reload the page
-  if (!addForm.checkValidity()) {    // validation.js shows the red messages
+  if (editingId !== null) {
+    event.preventDefault();
+    saveFromForm();
+  }
+});
+
+// The "Save task" button (type="button") works only on this page
+document.getElementById('saveTaskButton').addEventListener('click', saveFromForm);
+
+function saveFromForm() {
+  if (!addForm.checkValidity()) {
+    addForm.classList.add('was-validated');   // show the red messages
     return;
   }
 
@@ -367,7 +489,7 @@ addForm.addEventListener('submit', function (event) {
       addForm.elements['task_priority'].value,
       'Not completed'
     ));
-    showMessage('The task "' + title + '" was added.');
+    showToast('The task "' + title + '" was added.');
 
   } else {
     // EDIT: change the properties of the existing task
@@ -378,16 +500,17 @@ addForm.addEventListener('submit', function (event) {
     task.date = addForm.elements['task_due_date'].value;
     task.time = addForm.elements['task_due_time'].value;
     task.priority = addForm.elements['task_priority'].value;
-    showMessage('The task "' + title + '" was updated.');
+    showToast('The task "' + title + '" was updated.', 'primary');
   }
 
+  saveTasks();                                                 // keep it after a reload
   applyFilters();                                              // show the updated array
   bootstrap.Modal.getOrCreateInstance(modalElement).hide();    // close the modal (this also resets the form)
-});
+}
 
 
 /* ---------------------------------------------------------------------
-   5. MOVING WELCOME BANNER (bottom of the page)
+   6. MOVING WELCOME BANNER (bottom of the page)
    - updateMessage() writes the welcome text with today's date and the
      current time. It runs every second.
    - moveBanner() moves the text from right to left. It runs every 20
@@ -418,6 +541,6 @@ setInterval(moveBanner, 20);
 
 
 /* ---------------------------------------------------------------------
-   6. START: show all tasks when the page opens
+   START: show all tasks (and the stat cards) when the page opens
    --------------------------------------------------------------------- */
 applyFilters();

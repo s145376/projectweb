@@ -6,6 +6,10 @@
    2. Keeps all courses in an array called "courses".
    3. Shows the array in the (empty) workload table using displayCourses().
    4. Lets the user ADD a course and SEARCH the courses.
+   5. (Improvements) Keeps the courses after a reload with localStorage
+      and shows short Bootstrap toasts (toast.js) instead of alert boxes.
+   6. (Part 4) The forms can also be sent to PHP pages that work with
+      the MySQL database (php/courses.php and php/add_course.php).
    ===================================================================== */
 
 
@@ -28,13 +32,56 @@ function Course(semester, code, name, instructor, credits, assignments, exams, p
 
 /* ---------------------------------------------------------------------
    2. ARRAY OF OBJECTS (the real data of the old XHTML table)
+   makeSampleCourses() returns a NEW copy of the sample courses. It is
+   used on the first visit and by the "Reset sample data" button.
    --------------------------------------------------------------------- */
-var courses = [
-  new Course('Fall 2026', 'COMP3700', 'Web Computing', 'Dr. Ahmed Soleimani', 3, 2, 2, 2, 2, 4),
-  new Course('Fall 2026', 'COMP3600', 'Intelligent Systems', 'TBA', 3, 1, 3, 1, 2, 3),
-  new Course('Fall 2026', 'COMP3205', 'Database Systems', 'TBA', 3, 2, 1, 1, 3, 1),
-  new Course('Fall 2026', 'MATH2108', 'Calculus II', 'TBA', 4, 4, 3, 0, 2, 5)
-];
+function makeSampleCourses() {
+  return [
+    new Course('Fall 2026', 'COMP3700', 'Web Computing', 'Dr. Ahmed Soleimani', 3, 2, 2, 2, 2, 4),
+    new Course('Fall 2026', 'COMP3600', 'Intelligent Systems', 'TBA', 3, 1, 3, 1, 2, 3),
+    new Course('Fall 2026', 'COMP3205', 'Database Systems', 'TBA', 3, 2, 1, 1, 3, 1),
+    new Course('Fall 2026', 'MATH2108', 'Calculus II', 'TBA', 4, 4, 3, 0, 2, 5)
+  ];
+}
+
+
+/* ---------------------------------------------------------------------
+   KEEP THE DATA AFTER A RELOAD (localStorage, key "stm_courses")
+   The array is saved as JSON text after every change. When the page
+   opens, the text is read and every course is rebuilt with new Course(),
+   so the objects have the Course type again. All storage calls are in
+   try / catch because a browser can block the storage.
+   --------------------------------------------------------------------- */
+var COURSE_KEY = 'stm_courses';
+
+function saveCourses() {
+  try {
+    localStorage.setItem(COURSE_KEY, JSON.stringify(courses));
+  } catch (error) {
+    // storage is blocked: the page still works without saving
+  }
+}
+
+function loadCourses() {
+  try {
+    var text = localStorage.getItem(COURSE_KEY);
+    if (text === null) {
+      return makeSampleCourses();          // first visit
+    }
+    var plain = JSON.parse(text);
+    var list = [];
+    for (var i = 0; i < plain.length; i++) {
+      var c = plain[i];
+      list.push(new Course(c.semester, c.code, c.name, c.instructor, c.credits,
+        c.assignments, c.exams, c.projects, c.open, c.done));
+    }
+    return list;
+  } catch (error) {
+    return makeSampleCourses();            // the saved text could not be read
+  }
+}
+
+var courses = loadCourses();
 
 
 /* ---------------------------------------------------------------------
@@ -124,9 +171,12 @@ function displayCourses(list) {
    --------------------------------------------------------------------- */
 var courseForm = document.getElementById('addCourseForm');
 
-courseForm.addEventListener('submit', function (event) {
-  event.preventDefault();
-  if (!courseForm.checkValidity()) {    // validation.js shows the red messages
+// The "Add course" button (type="button") adds the course on this page only.
+// The "Save to database" button submits the form to php/add_course.php
+// (validation.js stops it if a field is wrong).
+document.getElementById('addCourseButton').addEventListener('click', function () {
+  if (!courseForm.checkValidity()) {
+    courseForm.classList.add('was-validated');    // show the red messages
     return;
   }
 
@@ -155,15 +205,14 @@ courseForm.addEventListener('submit', function (event) {
     0, 0, 0, 0, 0
   );
   courses.push(newCourse);
+  saveCourses();
 
   displayCourses(courses);
 
   courseForm.reset();
   courseForm.classList.remove('was-validated');
 
-  var message = document.getElementById('courseMessage');
-  message.textContent = 'The course "' + newCourse.name + '" was added to the workload table.';
-  message.classList.remove('d-none');
+  showToast('The course "' + newCourse.name + '" was added to the workload table.');
 });
 
 
@@ -186,8 +235,9 @@ function searchCourses(text) {
   return result;
 }
 
-document.getElementById('courseSearchForm').addEventListener('submit', function (event) {
-  event.preventDefault();
+// Part 4: the search form is sent to php/courses.php (database search).
+// On this page the table is filtered at once while the user types.
+document.getElementById('course_search').addEventListener('input', function () {
   displayCourses(searchCourses(document.getElementById('course_search').value));
 });
 
@@ -195,6 +245,21 @@ document.getElementById('courseSearchForm').addEventListener('submit', function 
 document.getElementById('showAllCourses').addEventListener('click', function () {
   document.getElementById('course_search').value = '';
   displayCourses(courses);
+});
+
+// "Reset sample data": forget the saved courses and show the samples again
+document.getElementById('resetCoursesButton').addEventListener('click', function () {
+  if (confirm('Remove your saved courses and show the original sample courses?')) {
+    try {
+      localStorage.removeItem(COURSE_KEY);
+    } catch (error) {
+      // storage is blocked: nothing to remove
+    }
+    courses = makeSampleCourses();
+    document.getElementById('course_search').value = '';
+    displayCourses(courses);
+    showToast('The sample courses are back.', 'secondary');
+  }
 });
 
 

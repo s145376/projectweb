@@ -19,10 +19,13 @@
 
 var calcForm = document.getElementById('calcForm');
 
-// When the form is sent: check the numbers first, then calculate
-calcForm.addEventListener('submit', function (event) {
-  event.preventDefault();
-  if (!calcForm.checkValidity()) {    // validation.js shows the red messages
+// "Calculate" button: check the numbers first, then calculate on this page.
+// Part 4: the green submit button sends the form to php/calculate.php,
+// which does the same calculation in PHP and saves it in MySQL
+// (validation.js stops the form if a number is wrong).
+document.getElementById('calcButton').addEventListener('click', function () {
+  if (!calcForm.checkValidity()) {
+    calcForm.classList.add('was-validated');    // show the red messages
     return;
   }
   calculate();

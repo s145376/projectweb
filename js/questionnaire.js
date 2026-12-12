@@ -132,7 +132,7 @@ function checkRating() {
 
 // Check boxes: count how many are ticked
 function checkFeatures() {
-  var ticked = form.querySelectorAll('input[name="fb_features"]:checked');
+  var ticked = form.querySelectorAll('input[name="fb_features[]"]:checked');
   return showGroupMessage('fb_features_msg', ticked.length > 0, 'Please tick at least one part of STM.');
 }
 
@@ -167,7 +167,7 @@ var ratingButtons = form.querySelectorAll('input[name="fb_rating"]');
 for (var i = 0; i < ratingButtons.length; i++) {
   ratingButtons[i].addEventListener('change', checkRating);
 }
-var featureBoxes = form.querySelectorAll('input[name="fb_features"]');
+var featureBoxes = form.querySelectorAll('input[name="fb_features[]"]');
 for (var j = 0; j < featureBoxes.length; j++) {
   featureBoxes[j].addEventListener('change', checkFeatures);
 }
@@ -179,8 +179,10 @@ easySlider.addEventListener('input', function () {
 });
 
 // When the form is sent
+// Part 4: if every answer is correct the form is SENT to php/feedback.php,
+// which saves it in the MySQL "feedback" table. If something is wrong the
+// form is stopped with event.preventDefault() and the red messages stay.
 form.addEventListener('submit', function (event) {
-  event.preventDefault();    // we decide ourselves if the form is accepted
 
   // Run ALL the checks (not only until the first mistake) so that every
   // wrong control gets its red message.
@@ -194,12 +196,10 @@ form.addEventListener('submit', function (event) {
   var resultBox = document.getElementById('feedbackResult');
 
   if (allCorrect) {
-    resultBox.className = 'alert alert-success';
-    resultBox.textContent = 'Thank you, ' + nameBox.value.trim() + '! Your feedback was accepted.';
-    clearStates();
-    form.reset();
-    document.getElementById('fb_ease_value').textContent = '5';
+    // nothing to stop: the browser sends the form to the PHP page
+    return;
   } else {
+    event.preventDefault();    // stop the form, nothing is sent
     resultBox.className = 'alert alert-danger';
     resultBox.textContent = 'Please correct the red fields and send the form again.';
   }

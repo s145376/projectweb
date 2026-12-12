@@ -29,6 +29,12 @@
               <li><a class="dropdown-item" href="funpage.html">Fun Page</a></li>
               <li><a class="dropdown-item" href="aboutus.html">About Us</a></li>
               <li><a class="dropdown-item" href="contact.html">Contact Us</a></li>
+              <li><hr class="dropdown-divider" /></li>
+              <li><h6 class="dropdown-header">Database (PHP)</h6></li>
+              <li><a class="dropdown-item" href="../php/search_tasks.php">Search tasks</a></li>
+              <li><a class="dropdown-item" href="../php/manage_tasks.php">Manage tasks</a></li>
+              <li><a class="dropdown-item" href="../php/courses.php">Courses (PHP class)</a></li>
+              <li><a class="dropdown-item" href="../php/db_tables.php">All database tables</a></li>
             </ul>
           </li>
         </ul>
@@ -147,17 +153,18 @@
       <h2 class="h3">Workload overview</h2>
       <p class="text-muted">Number of assessments per course and how many tasks are still open.</p>
 
-      <form id="courseSearchForm" class="row g-2 align-items-end mb-3" action="#" method="get" novalidate="novalidate">
+      <form id="courseSearchForm" class="row g-2 align-items-end mb-3" action="../php/courses.php" method="get" novalidate="novalidate">
         <div class="col-md-6">
           <label for="course_search" class="form-label">Search courses</label>
           <input type="text" class="form-control" id="course_search" name="course_search" placeholder="Type a course name, code or instructor" />
         </div>
-        <div class="col-md-6 d-flex gap-2">
-          <button type="submit" class="btn btn-primary">Search</button>
+        <div class="col-md-6 d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-primary">Search in database</button>
           <button type="button" class="btn btn-outline-secondary" id="showAllCourses">Show all</button>
+          <button type="button" class="btn btn-outline-danger btn-sm ms-auto" id="resetCoursesButton">Reset sample data</button>
         </div>
+        <div class="col-12 form-text mt-1">The table filters at once while you type. "Search in database" opens the PHP courses page.</div>
       </form>
-      <div id="courseMessage" class="alert alert-success d-none" role="alert"></div>
       <p class="text-muted small" id="courseCount"></p>
 
       <div class="table-responsive">
@@ -178,7 +185,7 @@
           <div class="card h-100 shadow-sm"><div class="card-body">
             <h2 class="h4">Add a semester</h2>
             <p class="text-muted">Create a new academic term first, then add its courses.</p>
-            <form id="addSemesterForm" class="needs-validation" action="https://httpbin.org/get" method="get" target="_blank" novalidate="novalidate">
+            <form id="addSemesterForm" class="needs-validation" action="../php/add_semester.php" method="post" novalidate="novalidate">
   <input type="hidden" name="form_name" value="addSemesterForm" />
   <div class="row g-3">
 <div class="col-md-6">
@@ -223,8 +230,8 @@
         <div class="col-lg-7">
           <div class="card h-100 shadow-sm"><div class="card-body">
             <h2 class="h4">Add a course</h2>
-            <p class="text-muted">The new course is added to the workload table above.</p>
-            <form id="addCourseForm" class="needs-validation" action="https://httpbin.org/get" method="get" target="_blank" novalidate="novalidate">
+            <p class="text-muted"><strong>Add course</strong> adds it to the workload table above; <strong>Save to database</strong> sends it to the PHP page that stores it in MySQL.</p>
+            <form id="addCourseForm" class="needs-validation" action="../php/add_course.php" method="post" novalidate="novalidate">
   <input type="hidden" name="form_name" value="addCourseForm" />
   <div class="row g-3">
 <div class="col-md-4">
@@ -255,23 +262,23 @@
 <div class="col-md-4">
   <div class="form-label">Class days</div>
   <div class="form-check form-check-inline">
-    <input class="form-check-input" type="checkbox" name="course_days" id="course_days_sun" value="sun" />
+    <input class="form-check-input" type="checkbox" name="course_days[]" id="course_days_sun" value="sun" />
     <label class="form-check-label" for="course_days_sun">Sun</label>
   </div>
   <div class="form-check form-check-inline">
-    <input class="form-check-input" type="checkbox" name="course_days" id="course_days_mon" value="mon" />
+    <input class="form-check-input" type="checkbox" name="course_days[]" id="course_days_mon" value="mon" />
     <label class="form-check-label" for="course_days_mon">Mon</label>
   </div>
   <div class="form-check form-check-inline">
-    <input class="form-check-input" type="checkbox" name="course_days" id="course_days_tue" value="tue" />
+    <input class="form-check-input" type="checkbox" name="course_days[]" id="course_days_tue" value="tue" />
     <label class="form-check-label" for="course_days_tue">Tue</label>
   </div>
   <div class="form-check form-check-inline">
-    <input class="form-check-input" type="checkbox" name="course_days" id="course_days_wed" value="wed" />
+    <input class="form-check-input" type="checkbox" name="course_days[]" id="course_days_wed" value="wed" />
     <label class="form-check-label" for="course_days_wed">Wed</label>
   </div>
   <div class="form-check form-check-inline">
-    <input class="form-check-input" type="checkbox" name="course_days" id="course_days_thu" value="thu" />
+    <input class="form-check-input" type="checkbox" name="course_days[]" id="course_days_thu" value="thu" />
     <label class="form-check-label" for="course_days_thu">Thu</label>
   </div>
 </div>
@@ -308,7 +315,8 @@
 </div>
   </div>
   <div class="mt-4 d-flex flex-wrap gap-2">
-    <button type="submit" class="btn btn-primary">Add course</button>
+    <button type="button" class="btn btn-primary" id="addCourseButton">Add course</button>
+    <button type="submit" class="btn btn-success">Save to database</button>
     <button type="reset" class="btn btn-outline-secondary">Reset</button>
   </div>
 </form>
@@ -331,6 +339,9 @@
       </div>
     </section>
   </main>
+  <!-- Toast messages appear here (bottom-right corner), see toast.js -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastBox"></div>
+
   <footer class="bg-dark text-white mt-5 py-4">
     <div class="container">
       <div class="row g-4">
@@ -364,6 +375,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
   <script src="../js/validation.js"></script>
+  <script src="../js/toast.js"></script>
   <script src="../js/courses.js"></script>
 </body>
 </html>
